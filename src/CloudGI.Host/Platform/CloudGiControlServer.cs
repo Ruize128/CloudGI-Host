@@ -23,7 +23,7 @@ internal sealed class CloudGiControlServer : IDisposable
     { _application = application; _certificate = certificate; }
 
     public static async Task<CloudGiControlServer> StartAsync(ISunshineService sunshine, GameSessionService games, GameStreamLease streamLease, SunshineConfiguration configuration,
-        SunshineSettings settings, string hostId, CancellationToken token)
+        SunshineSettings settings, string hostId, uint? serverCodecModeSupport, CancellationToken token)
     {
         using var pem = X509Certificate2.CreateFromPemFile(configuration.FilePath("credentials/cacert.pem"), configuration.FilePath("credentials/cakey.pem"));
         var certificate = X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pfx), null, X509KeyStorageFlags.UserKeySet);
@@ -45,7 +45,8 @@ internal sealed class CloudGiControlServer : IDisposable
         application.MapGet("/cloudgi/info", () => Results.Json(new
         {
             protocolVersion = 1, hostId, name = settings.Name, sunshinePort = settings.Port,
-            sunshineHttpsPort = settings.Port - 5, pairingMode = "automatic-lan", gameControl = "signed-request-v1", disconnectPolicy = "close-game-lease-v1"
+            sunshineHttpsPort = settings.Port - 5, pairingMode = "automatic-lan", gameControl = "signed-request-v1",
+            disconnectPolicy = "close-game-lease-v1", streamQuality = "presets-v1"
         }));
         application.MapPost("/cloudgi/pair", async Task<IResult> (AutomaticPairRequest request, HttpContext context) =>
         {
@@ -91,6 +92,14 @@ internal sealed class CloudGiControlServer : IDisposable
         {
             requestId = snapshot.RequestId, state = snapshot.State.ToString().ToLowerInvariant(),
             processId = snapshot.ProcessId, error = snapshot.Error
+        });
+        application.MapGet("/cloudgi/stream/capabilities", async Task<IResult> (HttpContext context) =>
+        {
+            if (!await Authorized(context)) return Results.Json(new { error = "设备尚未授权，请重新连接配对。" }, statusCode: 403);
+            if (sunshine.Snapshot.State != SunshineState.Ready)
+                return Results.Json(new { error = "Host 串流服务尚未就绪，请稍后重试。" }, statusCode: 503);
+            // These are CloudGI presets. Sunshine's reported codecs do not guarantee a frame rate.
+            return Results.Json(new { presets = new[] { "standard", "data-saver" }, serverCodecModeSupport });
         });
         application.MapPost("/cloudgi/game/start/{requestId}", async Task<IResult> (string requestId, HttpContext context) =>
         {

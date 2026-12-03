@@ -99,7 +99,10 @@ public sealed class WindowsSunshineService : ISunshineService
                         if (root.Element("hostname")?.Value != settings.Name || root.Element("uniqueid")?.Value != expected)
                             throw new IOException("Sunshine 响应的主机身份与专属配置不一致。");
                         Snapshot = Snapshot with { State = SunshineState.Ready };
-                        _control = await CloudGiControlServer.StartAsync(this, _games, _streamLease, _configuration, settings, expected!, token).ConfigureAwait(false);
+                        uint? codecModes = uint.TryParse(root.Element("ServerCodecModeSupport")?.Value, out var modes) && modes != 0
+                            ? modes : null;
+                        _control = await CloudGiControlServer.StartAsync(
+                            this, _games, _streamLease, _configuration, settings, expected!, codecModes, token).ConfigureAwait(false);
                         return;
                     }
                 }

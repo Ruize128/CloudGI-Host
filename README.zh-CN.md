@@ -49,6 +49,7 @@ ARM64 和 x64 Host 都调用随附的 x64 `CloudGI.MobileUI.exe`，向本次新�
 | 接口 | 用途 |
 | --- | --- |
 | `GET /cloudgi/info`、`POST /cloudgi/pair` | 发现信息及自动配对 |
+| `GET /cloudgi/stream/capabilities` | 已配对设备查询画质档位及 Sunshine 公布的编解码器能力 |
 | `POST /cloudgi/game/start/{requestId}` | 串行、去重的启动请求 |
 | `GET /cloudgi/game/status/{requestId}` | 查询启动与实际进程状态 |
 | `POST /cloudgi/game/stream/{requestId}` | 将实际游戏进程绑定到串流会话 |
