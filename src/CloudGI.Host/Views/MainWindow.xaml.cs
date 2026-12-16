@@ -5,13 +5,20 @@ using CloudGI.Host.ViewModels;
 using Microsoft.UI.Windowing;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
+using Windows.UI.ViewManagement;
 
 namespace CloudGI.Host.Views;
 
 public sealed partial class MainWindow : Window
 {
+    private const double CollapsedNavigationWidth = 48;
+    private const double ExpandedNavigationWidth = 192;
+    private readonly UISettings _uiSettings = new();
+    private Storyboard? _navigationAnimation;
+    private bool _isNavigationExpanded;
     private readonly HomePage _homePage;
     private readonly SettingsPage _settingsPage;
     private bool _initialized;
@@ -22,8 +29,10 @@ public sealed partial class MainWindow : Window
         IGameStatusService statusService, ISunshineService sunshine)
     {
         InitializeComponent();
+        NavigationRail.Width = CollapsedNavigationWidth;
         Closed += (_, _) =>
         {
+            _navigationAnimation?.Stop();
             _monitoringCts.Cancel();
             sunshine.Dispose();
             _monitoringCts.Dispose();
@@ -31,9 +40,8 @@ public sealed partial class MainWindow : Window
         _streaming = new StreamingViewModel(sunshine);
         _homePage = new HomePage(new MainViewModel(settingsStore, validator, launchService, statusService), _streaming);
         _settingsPage = new SettingsPage(new SettingsViewModel(settingsStore, validator), AppWindow.Id, _streaming);
-        _homePage.SettingsRequested += (_, _) => Navigation.SelectedItem = Navigation.SettingsItem;
+        _homePage.SettingsRequested += (_, _) => ShowSettings();
         ContentFrame.Content = _homePage;
-        Navigation.SelectedItem = Navigation.MenuItems[0];
 
         // AppWindow uses physical pixels; size the initial window in logical pixels.
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
@@ -69,10 +77,63 @@ public sealed partial class MainWindow : Window
         await Task.WhenAll(monitoring, streaming);
     }
 
-    private async void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private void NavigationToggle_Click(object sender, RoutedEventArgs e)
     {
-        if (_homePage is null || _settingsPage is null) return;
-        ContentFrame.Content = args.IsSettingsSelected ? _settingsPage : _homePage;
-        if (!args.IsSettingsSelected) await _homePage.ViewModel.RefreshAsync();
+        var expand = _isNavigationExpanded = !_isNavigationExpanded;
+        AutomationProperties.SetName(NavigationToggle, expand ? "收起导航菜单" : "展开导航菜单");
+        var startWidth = NavigationRail.ActualWidth;
+        var startLabelOpacity = HomeNavigationLabel.Opacity;
+        _navigationAnimation?.Stop();
+
+        var width = expand ? ExpandedNavigationWidth : CollapsedNavigationWidth;
+        var labelOpacity = expand ? 1d : 0d;
+        NavigationRail.Width = width;
+        HomeNavigationLabel.Opacity = labelOpacity;
+        SettingsNavigationLabel.Opacity = labelOpacity;
+
+        if (!_uiSettings.AnimationsEnabled) return;
+
+        // Both columns use the animated rail width, so the page moves with the rail on every frame.
+        var storyboard = new Storyboard { FillBehavior = FillBehavior.Stop };
+        AddNavigationAnimation(storyboard, NavigationRail, nameof(FrameworkElement.Width), startWidth, width,
+            affectsLayout: true);
+        AddNavigationAnimation(storyboard, HomeNavigationLabel, nameof(UIElement.Opacity), startLabelOpacity, labelOpacity);
+        AddNavigationAnimation(storyboard, SettingsNavigationLabel, nameof(UIElement.Opacity), startLabelOpacity, labelOpacity);
+        _navigationAnimation = storyboard;
+        storyboard.Begin();
+    }
+
+    private static void AddNavigationAnimation(Storyboard storyboard, FrameworkElement target, string property,
+        double from, double to, bool affectsLayout = false)
+    {
+        var animation = new DoubleAnimation
+        {
+            From = from,
+            To = to,
+            Duration = new Duration(TimeSpan.FromMilliseconds(220)),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            EnableDependentAnimation = affectsLayout,
+        };
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, property);
+        storyboard.Children.Add(animation);
+    }
+
+    private async void HomeNavigation_Click(object sender, RoutedEventArgs e)
+    {
+        HomeNavigation.IsChecked = true;
+        SettingsNavigation.IsChecked = false;
+        if (ReferenceEquals(ContentFrame.Content, _homePage)) return;
+        ContentFrame.Content = _homePage;
+        await _homePage.ViewModel.RefreshAsync();
+    }
+
+    private void SettingsNavigation_Click(object sender, RoutedEventArgs e) => ShowSettings();
+
+    private void ShowSettings()
+    {
+        HomeNavigation.IsChecked = false;
+        SettingsNavigation.IsChecked = true;
+        ContentFrame.Content = _settingsPage;
     }
 }

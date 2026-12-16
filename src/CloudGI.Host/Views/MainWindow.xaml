@@ -5,13 +5,109 @@
     Title="CloudGI Host">
   <Grid x:Name="RootGrid" Loaded="RootGrid_Loaded"
         Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-    <NavigationView x:Name="Navigation" PaneDisplayMode="LeftCompact"
-                    IsBackButtonVisible="Collapsed" IsSettingsVisible="True"
-                    SelectionChanged="Navigation_SelectionChanged">
-      <NavigationView.MenuItems>
-        <NavigationViewItem Content="主页" Icon="Home" Tag="home" />
-      </NavigationView.MenuItems>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <Border x:Name="NavigationRail" Width="48"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
+      <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <Grid.Resources>
+          <Style x:Key="NavigationButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="4,2" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                  <Grid Background="Transparent">
+                    <VisualStateManager.VisualStateGroups>
+                      <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="PointerOver">
+                          <VisualState.Setters>
+                            <Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                          </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Pressed">
+                          <VisualState.Setters>
+                            <Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                          </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Checked">
+                          <VisualState.Setters>
+                            <Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                            <Setter Target="SelectionMarker.Opacity" Value="1" />
+                          </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="CheckedPointerOver">
+                          <VisualState.Setters>
+                            <Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                            <Setter Target="SelectionMarker.Opacity" Value="1" />
+                          </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="CheckedPressed">
+                          <VisualState.Setters>
+                            <Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                            <Setter Target="SelectionMarker.Opacity" Value="1" />
+                          </VisualState.Setters>
+                        </VisualState>
+                      </VisualStateGroup>
+                    </VisualStateManager.VisualStateGroups>
+                    <ContentPresenter x:Name="Surface" Background="Transparent"
+                                      CornerRadius="{TemplateBinding CornerRadius}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      Content="{TemplateBinding Content}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    <Border x:Name="SelectionMarker" Width="3" Height="16" CornerRadius="1.5"
+                            HorizontalAlignment="Left" VerticalAlignment="Center"
+                            Background="{ThemeResource AccentFillColorDefaultBrush}"
+                            Opacity="0" IsHitTestVisible="False" />
+                  </Grid>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </Grid.Resources>
+        <Button x:Name="NavigationToggle" Width="40" Height="36" Margin="4"
+                HorizontalAlignment="Left" Padding="0" CornerRadius="5" Click="NavigationToggle_Click"
+                Style="{StaticResource SubtleButtonStyle}"
+                AutomationProperties.Name="展开导航菜单" ToolTipService.ToolTip="展开或收起导航菜单">
+          <FontIcon Glyph="&#xE700;" FontSize="16" />
+        </Button>
+
+        <ToggleButton x:Name="HomeNavigation" Grid.Row="1" IsChecked="True"
+                      Style="{StaticResource NavigationButtonStyle}" Click="HomeNavigation_Click"
+                      AutomationProperties.Name="主页" ToolTipService.ToolTip="主页">
+          <Grid ColumnDefinitions="38,*">
+            <FontIcon Glyph="&#xE80F;" FontSize="16" />
+            <TextBlock x:Name="HomeNavigationLabel" Grid.Column="1" Text="主页" Opacity="0"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </ToggleButton>
+
+        <ToggleButton x:Name="SettingsNavigation" Grid.Row="3"
+                      Style="{StaticResource NavigationButtonStyle}" Click="SettingsNavigation_Click"
+                      AutomationProperties.Name="设置" ToolTipService.ToolTip="设置">
+          <Grid ColumnDefinitions="38,*">
+            <FontIcon Glyph="&#xE713;" FontSize="16" />
+            <TextBlock x:Name="SettingsNavigationLabel" Grid.Column="1" Text="设置" Opacity="0"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </ToggleButton>
+      </Grid>
+    </Border>
+
+    <Border Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8,0,0,0">
       <Frame x:Name="ContentFrame" />
-    </NavigationView>
+    </Border>
   </Grid>
 </Window>

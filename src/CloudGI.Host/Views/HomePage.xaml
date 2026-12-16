@@ -2,8 +2,8 @@
     x:Class="CloudGI.Host.Views.HomePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="28" MaxWidth="760" Spacing="24">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+    <StackPanel Margin="28" Spacing="24">
       <StackPanel Spacing="8">
         <TextBlock Text="CloudGI Host" Style="{StaticResource TitleTextBlockStyle}" />
       </StackPanel>
@@ -16,7 +16,7 @@
                      AutomationProperties.AutomationId="StreamingStateText" />
           <TextBlock Text="{x:Bind Streaming.Detail, Mode=OneWay}" TextWrapping="Wrap"
                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-          <TextBlock Text="配对与局域网连接请打开设置。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+          <TextBlock Text="配对与局域网连接请打开设置。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
           <Button Content="重新启动串流服务" Click="RestartStreaming_Click"
                   IsEnabled="{x:Bind Streaming.IsNotBusy, Mode=OneWay}" />
         </StackPanel>
